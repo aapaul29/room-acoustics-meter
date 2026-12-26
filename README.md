@@ -13,7 +13,9 @@ octave band. The result appears on a small LED matrix and over UART.
 ## Demo
 
 <!-- Paste the GitHub video URL on the next line (see "Adding the demo video" at the bottom). -->
-VIDEO_URL_HERE
+
+https://github.com/user-attachments/assets/0a407307-1e81-4e47-bd8f-5d3805612fda
+
 
 *Press the button, clap, and read the result: a bar of LEDs (one per 0.1 s of RT60, coloured by
 rating) or a per-band view, plus the full numbers and cycle counts on the serial console.*
