@@ -28,3 +28,6 @@ docs/video/*.mov
 
 # Submission zip
 dist/
+
+# Local assistant notes (not published)
+CLAUDE.md
