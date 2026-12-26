@@ -25,3 +25,6 @@ __pycache__/
 # Large media (keep the final video out of git)
 docs/video/*.mp4
 docs/video/*.mov
+
+# Submission zip
+dist/

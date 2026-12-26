@@ -50,6 +50,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     App/src/mic.c
     App/src/display.c
     App/src/power.c
+    App/src/clock.c
     # portable RT60 core (also built on the PC in host/)
     ../core/src/ilog2_db.c
     ../core/src/rt60_simple.c
@@ -57,6 +58,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ../core/src/schroeder.c
     ../core/src/linfit.c
     ../core/src/rating.c
+    ../core/src/rt60_prof.c
 
 )
 
@@ -95,6 +97,8 @@ target_include_directories(cmsis_dsp PUBLIC
     PRIVATE ${CMSIS_DSP_DIR}/PrivateInclude
 )
 target_compile_definitions(cmsis_dsp PUBLIC ARM_MATH_CM4 __FPU_PRESENT=1U)
+# 4x unrolled inner loops (CMSIS-DSP performance option), measured in phase 6.
+target_compile_definitions(cmsis_dsp PRIVATE ARM_MATH_LOOPUNROLL)
 target_compile_options(cmsis_dsp PRIVATE -w $<$<CONFIG:Release>:-O2>)
 
 # Add linked libraries

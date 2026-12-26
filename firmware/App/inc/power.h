@@ -20,6 +20,7 @@
 
 #define POWER_AWAKE_MS   30000u /* stay awake after the last UART byte */
 #define POWER_RTC_WAKE_S 5u     /* RTC wake-up period in Stop 2 */
+#define POWER_FLASH_MS   5u     /* LED_1 alive flash on each RTC wake (in Sleep) */
 
 typedef enum {
   POWER_WAKE_NONE = 0,
@@ -28,9 +29,16 @@ typedef enum {
   POWER_WAKE_UART,
 } power_wake_t;
 
+/* Time per mode since boot or the last power_reset_stats(). Run = awake
+ * minus the time in WFI. ISRs that run during WFI (DMA blocks, SysTick) count
+ * as Sleep; they take well under 1 % of the time. */
 typedef struct {
-  uint32_t awake_ms;  /* Run + Sleep since boot */
-  uint32_t stop_ms;   /* Stop 2 since boot */
+  uint32_t total_ms;
+  uint32_t run_ms;          /* CPU active at SYSCLK */
+  uint32_t sleep_listen_ms; /* WFI with the mic (DFSDM + DMA) running */
+  uint32_t sleep_idle_ms;   /* WFI, mic off (display, UART awake window) */
+  uint32_t stop_ms;         /* Stop 2 */
+  uint32_t rtc_wake_us;     /* awake per RTC wake, average */
   uint32_t wakes_rtc, wakes_button, wakes_uart;
 } power_stats_t;
 
@@ -42,8 +50,14 @@ void power_activity(void);
  * measurement, display off). Either waits in Sleep (WFI) until the next
  * interrupt or, when allowed, enters Stop 2 and returns after the wake-up.
  */
-power_wake_t power_idle(bool may_stop);
+power_wake_t power_idle(bool may_stop, bool listening);
 void power_get_stats(power_stats_t *s);
+void power_reset_stats(void);
+/** ms since the PDM mic clock restarted (boot or Stop 2 exit). The mic
+ * output drifts for a few seconds after that (see MIC_SETTLE_MS in mic.c). */
+uint32_t power_pdm_on_ms(void);
+/** The PDM clock was stopped or changed (clock switch): mic restarts. */
+void power_pdm_restarted(void);
 /** Last thing printed before Stop 2 must have left the UART. */
 void power_uart_flush(void);
 

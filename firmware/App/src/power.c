@@ -6,15 +6,24 @@
 
 #include <stdio.h>
 
+#include "clock.h"
 #include "main.h"
 
 extern RTC_HandleTypeDef hrtc;
 extern UART_HandleTypeDef huart2;
 void SystemClock_Config(void); /* main.c */
+/* Tick when the PDM clock (DFSDM CKOUT) last restarted: boot or Stop 2 exit. */
+static volatile uint32_t pdm_on_tick;
+
 
 static volatile power_wake_t wake_src;
 static uint32_t last_activity;
+/* statistics, see power_stats_t */
+static uint32_t base_ms;
 static uint32_t stop_ms;
+static uint64_t sleep_us[2]; /* [0] idle, [1] listening */
+static uint64_t rtc_awake_us;
+static uint64_t rtc_wake_t0; /* 0 = last wake was not the RTC */
 static uint32_t wakes[4];
 
 /* ---- interrupts ---------------------------------------------------------- */
@@ -50,6 +59,24 @@ static uint32_t rtc_ms(void) {
   return sec * 1000u + sub;
 }
 
+/* Microseconds from the HAL tick + SysTick counter (SysTick runs in Sleep). */
+static uint64_t us_now(void) {
+  uint32_t t1, t2, v;
+  do {
+    t1 = uwTick;
+    v = SysTick->VAL;
+    t2 = uwTick;
+  } while (t1 != t2);
+  uint32_t load = SysTick->LOAD + 1u;
+  return (uint64_t)t1 * 1000u + (uint64_t)(load - 1u - v) * 1000u / load;
+}
+
+static void sleep_wfi(bool listening) {
+  uint64_t t0 = us_now();
+  HAL_PWR_EnterSLEEPMode(PWR_MAINREGULATOR_ON, PWR_SLEEPENTRY_WFI);
+  sleep_us[listening ? 1 : 0] += us_now() - t0;
+}
+
 void power_uart_flush(void) {
   uint32_t t0 = HAL_GetTick();
   while (!__HAL_UART_GET_FLAG(&huart2, UART_FLAG_TC) && HAL_GetTick() - t0 < 20u) {
@@ -60,23 +87,30 @@ static void enter_stop2(void) {
   HAL_GPIO_WritePin(LED_1_GPIO_Port, LED_1_Pin, GPIO_PIN_RESET);
   HAL_GPIO_WritePin(LED_2_GPIO_Port, LED_2_Pin, GPIO_PIN_RESET);
   power_uart_flush();
+  if (rtc_wake_t0 != 0u) {
+    rtc_awake_us += us_now() - rtc_wake_t0;
+    rtc_wake_t0 = 0u;
+  }
 
   wake_src = POWER_WAKE_NONE;
   EXTI->PR1 = EXTI_PR1_PIF3;
   EXTI->IMR1 |= EXTI_IMR1_IM3;
   uint32_t t0 = rtc_ms();
 
+  clock_pdm_off(); /* SystemClock_Config() after wake must not drive the mic */
   HAL_SuspendTick();
   HAL_PWREx_EnterSTOP2Mode(PWR_STOPENTRY_WFI);
   /* --- woken up: running on MSI 4 MHz, PLL off --- */
   SystemClock_Config();
   HAL_ResumeTick();
+  clock_after_wake(); /* DFSDM divider, UART, clock_run_mhz */
 
   EXTI->IMR1 &= ~EXTI_IMR1_IM3;
   uint32_t t1 = rtc_ms();
   uint32_t dt = t1 >= t0 ? t1 - t0 : t1 + 86400000u - t0;
   uwTick += dt; /* keep HAL_GetTick() in real time */
   stop_ms += dt;
+  pdm_on_tick = HAL_GetTick(); /* mic clock was off in Stop 2 */
 }
 
 /* ---- API ----------------------------------------------------------------- */
@@ -93,13 +127,27 @@ void power_init(void) {
   HAL_RTCEx_SetWakeUpTimer_IT(&hrtc, POWER_RTC_WAKE_S - 1u,
                               RTC_WAKEUPCLOCK_CK_SPRE_16BITS);
   last_activity = HAL_GetTick();
+  pdm_on_tick = HAL_GetTick();
+  power_reset_stats();
+}
+
+uint32_t power_pdm_on_ms(void) { return HAL_GetTick() - pdm_on_tick; }
+
+void power_pdm_restarted(void) { pdm_on_tick = HAL_GetTick(); }
+
+void power_reset_stats(void) {
+  base_ms = HAL_GetTick();
+  stop_ms = 0;
+  sleep_us[0] = sleep_us[1] = 0;
+  rtc_awake_us = 0;
+  wakes[0] = wakes[1] = wakes[2] = wakes[3] = 0;
 }
 
 void power_activity(void) { last_activity = HAL_GetTick(); }
 
-power_wake_t power_idle(bool may_stop) {
+power_wake_t power_idle(bool may_stop, bool listening) {
   if (!may_stop || HAL_GetTick() - last_activity < POWER_AWAKE_MS) {
-    HAL_PWR_EnterSLEEPMode(PWR_MAINREGULATOR_ON, PWR_SLEEPENTRY_WFI);
+    sleep_wfi(listening);
     return POWER_WAKE_NONE;
   }
 
@@ -108,6 +156,7 @@ power_wake_t power_idle(bool may_stop) {
     printf("idle: Stop 2 (wake with BTN_UP or any UART byte)\r\n");
   }
   enter_stop2();
+  uint64_t t_wake = us_now();
   power_wake_t w = wake_src;
   if (w == POWER_WAKE_NONE) {
     /* BTN_UP is handled by the application's EXTI callback. */
@@ -117,10 +166,14 @@ power_wake_t power_idle(bool may_stop) {
     power_activity();
   }
   if (w == POWER_WAKE_RTC) {
-    /* alive flash, then straight back to Stop 2 */
+    /* alive flash (CPU in Sleep meanwhile), then back to Stop 2 */
     HAL_GPIO_WritePin(LED_1_GPIO_Port, LED_1_Pin, GPIO_PIN_SET);
-    HAL_Delay(10);
+    uint32_t t0 = HAL_GetTick();
+    while (HAL_GetTick() - t0 < POWER_FLASH_MS) {
+      sleep_wfi(false);
+    }
     HAL_GPIO_WritePin(LED_1_GPIO_Port, LED_1_Pin, GPIO_PIN_RESET);
+    rtc_wake_t0 = t_wake;
     was_awake = false;
   } else {
     printf("wake: %s\r\n", w == POWER_WAKE_UART ? "uart" : "button");
@@ -131,8 +184,18 @@ power_wake_t power_idle(bool may_stop) {
 }
 
 void power_get_stats(power_stats_t *s) {
+  uint32_t total = HAL_GetTick() - base_ms;
+  uint32_t awake = total - stop_ms;
+  uint32_t sl = (uint32_t)(sleep_us[1] / 1000u);
+  uint32_t si = (uint32_t)(sleep_us[0] / 1000u);
+  s->total_ms = total;
   s->stop_ms = stop_ms;
-  s->awake_ms = HAL_GetTick() - stop_ms;
+  s->sleep_listen_ms = sl;
+  s->sleep_idle_ms = si;
+  s->run_ms = awake > sl + si ? awake - sl - si : 0u;
+  s->rtc_wake_us = wakes[POWER_WAKE_RTC]
+                       ? (uint32_t)(rtc_awake_us / wakes[POWER_WAKE_RTC])
+                       : 0u;
   s->wakes_rtc = wakes[POWER_WAKE_RTC];
   s->wakes_button = wakes[POWER_WAKE_BUTTON];
   s->wakes_uart = wakes[POWER_WAKE_UART];

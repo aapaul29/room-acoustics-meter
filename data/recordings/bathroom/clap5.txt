@@ -1,0 +1,10 @@
+room=bathroom distance_m=1.5 mode=r
+listening, clap now
+trigger
+captured at 16 MHz: trigger block 229, fs 15998.9 Hz, peak 18478, raw24 max 12306, clipped 0, dc 12
+noise -58.5 dBFS, peak -14.6 dBFS, range 43.9 dB (10 ms blocks)
+alg1: RT60 0.36 s (T20, range 51 dB)
+alg2: bb:0.37 250:0.76 500:0.38 1000:0.31 2000:0.27 4000:0.26  (? = low confidence)
+cycles: alg1 278928 (3486 us), alg2 stft 4573578 + schroeder 378510 = 4952088 (61901 us) @ 80 MHz
+rating: good  RT60:0.37 s from alg2
+quality: ok

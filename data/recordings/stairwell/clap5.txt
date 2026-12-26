@@ -1,0 +1,10 @@
+room=stairwell distance_m=2.5 mode=r
+listening, clap now
+trigger
+captured at 16 MHz: trigger block 495, fs 15999.4 Hz, peak 20078, raw24 max 3896, clipped 0, dc 40
+noise -66.3 dBFS, peak -14.4 dBFS, range 51.9 dB (10 ms blocks)
+alg1: RT60 0.40 s (T20, range 56 dB)
+alg2: bb:0.44 250:0.51 500:0.44 1000:0.43 2000:0.48 4000:0.42  (? = low confidence)
+cycles: alg1 278918 (3486 us), alg2 stft 4573565 + schroeder 402549 = 4976114 (62201 us) @ 80 MHz
+rating: good  RT60:0.44 s from alg2
+quality: ok

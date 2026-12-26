@@ -29,6 +29,7 @@ void display_tick(void);
 /** True while something is shown (the MCU must stay awake for it). */
 bool display_active(void);
 
-#define DISPLAY_HOLD_MS 60000u
+#define DISPLAY_HOLD_MS  60000u /* result shown this long, then off */
+#define DISPLAY_AWAKE_MS 10000u /* of which the MCU stays awake (Sleep) */
 
 #endif /* DISPLAY_H_ */

@@ -8,6 +8,7 @@
 
 void linfit(const float *t, const float *y, uint32_t n, float *k, float *a,
             float *r) {
+  RT60_PROF_T0();
   float tm = 0.0f, ym = 0.0f;
   for (uint32_t i = 0; i < n; i++) {
     tm += t[i];
@@ -27,4 +28,5 @@ void linfit(const float *t, const float *y, uint32_t n, float *k, float *a,
   *k = sxy / sxx;
   *a = ym - *k * tm;
   *r = (syy > 0.0f) ? fabsf(sxy) / sqrtf(sxx * syy) : 0.0f;
+  RT60_PROF_LAP(RT60_PROF_FIT);
 }

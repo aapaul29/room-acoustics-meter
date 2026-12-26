@@ -1,0 +1,16 @@
+room,file,source,distance,clipped,alg1,alg1_method,alg1_range,bb,bb_ok,250,250_ok,500,500_ok,1000,1000_ok,2000,2000_ok,4000,4000_ok
+bedroom,clap1.wav,board,2.5,0,0.24,T20,66.0,0.25,True,0.29,True,0.24,True,0.29,True,0.23,True,0.23,True
+bedroom,clap2.wav,board,2.5,0,0.24,T20,60.0,0.25,True,0.26,True,0.24,True,0.27,True,0.25,True,0.22,True
+bedroom,clap3.wav,board,2.5,0,0.25,T20,61.0,0.25,True,0.26,False,0.23,True,0.28,True,0.22,True,0.22,True
+bedroom,clap4.wav,board,2.5,0,0.24,T20,61.0,0.25,True,0.2,True,0.27,True,0.24,True,0.21,True,0.22,True
+bedroom,clap5.wav,board,2.5,0,0.22,T20,60.0,0.24,True,0.19,False,0.24,True,0.25,True,0.24,True,0.24,True
+bathroom,clap1.wav,board,1.5,0,0.29,T20,51.0,0.35,True,0.5,True,0.38,True,0.34,True,0.28,True,0.27,True
+bathroom,clap2.wav,board,1.5,0,0.34,T20,52.0,0.36,True,0.52,True,0.4,True,0.32,True,0.25,True,0.28,True
+bathroom,clap3.wav,board,1.5,0,0.34,T20,55.0,0.37,True,0.5,True,0.38,True,0.35,True,0.27,True,0.28,True
+bathroom,clap4.wav,board,1.5,0,0.35,T20,49.0,0.37,True,0.51,True,0.4,True,0.31,True,0.27,True,0.28,True
+bathroom,clap5.wav,board,1.5,0,0.36,T20,51.0,0.37,True,0.76,True,0.38,True,0.31,True,0.27,True,0.26,True
+stairwell,clap1.wav,board,2.5,0,0.36,T20,51.0,0.44,True,0.46,True,0.45,True,0.46,True,0.43,True,0.41,True
+stairwell,clap2.wav,board,2.5,0,0.37,T20,48.0,0.42,True,0.46,False,0.48,True,0.46,True,0.4,True,0.4,True
+stairwell,clap3.wav,board,2.5,0,0.39,T20,55.0,0.46,True,0.45,True,0.46,True,0.44,True,0.41,True,0.43,True
+stairwell,clap4.wav,board,2.5,0,0.37,T20,54.0,0.44,True,0.43,True,0.45,True,0.46,True,0.42,True,0.4,True
+stairwell,clap5.wav,board,2.5,0,0.4,T20,56.0,0.44,True,0.51,True,0.44,True,0.43,True,0.48,True,0.42,True

@@ -6,9 +6,12 @@ then sends 'd' and reads the binary dump:
 <sum> is the sum of the samples as uint16, mod 2**32.
 
 Prints a quick go/no-go check (clipping, decay range) and saves a plot.
+The board's own result lines (alg1, alg2, cycles, rating, quality) are saved
+next to the WAV as <name>.txt; tools/room_results.py reads them.
 
 Examples:
     python tools/uart_capture.py --port COM3 --room bedroom
+    python tools/uart_capture.py --room bedroom --distance 3   # 3 m from the clap
     python tools/uart_capture.py --port COM3 --mode f --name noise
     python tools/uart_capture.py --port COM3 --mode d   # dump last capture again
 """
@@ -24,6 +27,12 @@ import serial
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BLOCK = 160  # 10 ms at 16 kHz
+BOARD_LINES = []  # everything the board printed for this capture
+
+
+def board(line):
+    print("board:", line)
+    BOARD_LINES.append(line)
 
 
 def read_line(ser, deadline):
@@ -40,10 +49,10 @@ def wait_capture(ser, cmd, timeout):
     while True:
         line = read_line(ser, deadline)
         if line:
-            print("board:", line)
+            board(line)
         if line.startswith("captured"):
             # second line with noise/peak/range follows
-            print("board:", read_line(ser, deadline))
+            board(read_line(ser, deadline))
             return
         if line.startswith(("timeout", "busy")):
             sys.exit("capture failed: " + line)
@@ -59,7 +68,7 @@ def read_dump(ser):
                 if line.startswith("DUMP"):
                     break
                 if line:  # RT60 results and cycle counts printed after the capture
-                    print("board:", line)
+                    board(line)
                 if line.startswith("no capture"):
                     sys.exit("board has no capture to dump")
             break
@@ -151,6 +160,7 @@ def main():
     ap.add_argument("--room", default="test", help="subfolder of data/recordings")
     ap.add_argument("--name", help="file name without .wav (default: timestamp)")
     ap.add_argument("--timeout", type=float, default=15, help="seconds to wait for a clap")
+    ap.add_argument("--distance", type=float, help="clap-to-board distance in m (saved in the .txt)")
     a = ap.parse_args()
 
     name = a.name or dt.datetime.now().strftime("clap_%Y%m%d_%H%M%S")
@@ -173,6 +183,10 @@ def main():
         fs, x = read_dump(ser)
 
     save_wav(out, fs, x)
+    with open(out.with_suffix(".txt"), "w") as f:
+        f.write(f"room={a.room} distance_m={a.distance if a.distance is not None else ''} "
+                f"mode={a.mode}\n")
+        f.writelines(line + "\n" for line in BOARD_LINES)
     db, noise = analyse(fs, x)
     plot(out, fs, x, db, noise)
     print(f"\nsaved {out.relative_to(ROOT)} and .png")

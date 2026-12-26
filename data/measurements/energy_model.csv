@@ -1,0 +1,12 @@
+section,item,mode,time_s,current_mA,energy_mJ
+measurement,warm-up + wait (16 MHz),sleep listen,2.000000,2.4242424242424243,16.000000
+measurement,recording 1.5 s (16 MHz),sleep listen,1.500000,2.4242424242424243,12.000000
+measurement,algorithm 1,run,0.003488,12.121212121212121,0.139535
+measurement,algorithm 2,run,0.060820,12.121212121212121,2.432786
+measurement,UART output,run,0.064000,12.121212121212121,2.560000
+measurement,"display, MCU awake (16 MHz)",sleep idle,10.000000,2.4242424242424243,80.000000
+measurement,"display, MCU in Stop 2",stop2,50.000000,0.004545454545454546,0.750000
+day,10 measurements,,,,1138.823210
+day,Stop 2 idle,,,,1285.174444
+day,RTC wakes (17153),,,,683.365296
+meta,current source,"brief's model, 0.5 mW/MHz active, 15 uW sleep",,,

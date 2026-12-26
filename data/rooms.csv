@@ -1,0 +1,4 @@
+room,length_m,width_m,height_m,alpha_mean,reference_s,reference_source,notes
+bedroom,3.5,3.2,2.5,0.25,,,
+bathroom,2.0,1.7,2.5,0.06,,,
+stairwell,,,,,,,

@@ -59,7 +59,18 @@ void display_init(void) {
 }
 
 void display_off(void) { start(MODE_OFF); }
-bool display_active(void) { return mode != MODE_OFF; }
+/* A result keeps the MCU awake only for DISPLAY_AWAKE_MS (view switch,
+ * blinking); after that the shift registers hold the image on their own and
+ * the MCU may enter Stop 2. The hold timeout is checked on the RTC wake-ups. */
+bool display_active(void) {
+  if (mode == MODE_OFF) {
+    return false;
+  }
+  if (mode != MODE_RESULT) {
+    return true;
+  }
+  return HAL_GetTick() - t_start < DISPLAY_AWAKE_MS;
+}
 void display_listen(void) { start(MODE_LISTEN); }
 void display_error(void) { start(MODE_ERROR); }
 
@@ -104,7 +115,8 @@ void display_tick(void) {
       break;
     }
     const rating_frame_t *f = &frames[view];
-    uint16_t hide = blink_on ? 0u : f->blink;
+    /* steady once the MCU may sleep, so the latched image shows everything */
+    uint16_t hide = (blink_on || t >= DISPLAY_AWAKE_MS) ? 0u : f->blink;
     send(f->red & (uint16_t)~hide, f->green & (uint16_t)~hide);
     break;
   }

@@ -1,0 +1,4 @@
+room,n_claps,n_used,volume_m3,sabine_s,reference_s,reference_source,alg1_mean_s,alg1_sd_s,alg1_n,alg2_bb_mean_s,alg2_bb_sd_s,alg2_bb_n,alg2_250_mean_s,alg2_250_sd_s,alg2_250_n,alg2_500_mean_s,alg2_500_sd_s,alg2_500_n,alg2_1000_mean_s,alg2_1000_sd_s,alg2_1000_n,alg2_2000_mean_s,alg2_2000_sd_s,alg2_2000_n,alg2_4000_mean_s,alg2_4000_sd_s,alg2_4000_n,alg1_err_pct,alg2_err_pct
+bedroom,5,5,28.0,0.32,,,0.24,0.01,5,0.25,0.00,5,0.25,0.05,3,0.24,0.02,5,0.27,0.02,5,0.23,0.02,5,0.23,0.01,5,,
+bathroom,5,5,8.5,0.90,,,0.34,0.03,5,0.36,0.01,5,0.56,0.11,5,0.39,0.01,5,0.33,0.02,5,0.27,0.01,5,0.27,0.01,5,,
+stairwell,5,5,,,,,0.38,0.02,5,0.44,0.01,5,0.46,0.03,4,0.46,0.02,5,0.45,0.01,5,0.43,0.03,5,0.41,0.01,5,,

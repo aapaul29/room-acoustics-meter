@@ -9,12 +9,24 @@
 
 #include "config.h"
 #include "main.h"
+#include "power.h"
 
 extern DFSDM_Filter_HandleTypeDef hdfsdm1_filter0;
 
 #define NBLK (CAPTURE_SAMPLES / BLOCK_SAMPLES) /* 150 blocks = 1.5 s */
 #define PRE_BLOCKS 5u      /* 50 ms kept before the trigger block */
 #define SETTLE_BLOCKS 4u   /* ignore filter start-up */
+/* The mic powers down while its PDM clock is off (Stop 2); after that its
+ * output drifts strongly for ~3 s (measured 24 Dec: DC -1546 at 0.05 s,
+ * -323 at 1.5 s, settled at 3 s; clipped after minutes in Stop 2). The
+ * warm-up below only starts once the clock has run this long. */
+#define MIC_SETTLE_MS 3000u
+/* A silent mic (constant PDM stream) reads as a block mean near the Sinc4
+ * full scale 125^4 >> 12 = 59605. Seen for up to ~10 s after the long `b`
+ * benchmark. Such blocks also restart the warm-up, for at most
+ * DEAD_MAX_BLOCKS, so a broken mic still ends in a timeout. */
+#define DEAD_MEAN 20000.0f
+#define DEAD_MAX_BLOCKS 1000u /* 10 s */
 #define WARMUP_BLOCKS 30u  /* 300 ms noise-floor estimate before arming */
 #define TIMEOUT_BLOCKS 1000u /* 10 s without a clap -> give up */
 #define TRIG_RATIO 100.0f  /* trigger at noise floor + 20 dB */
@@ -30,6 +42,7 @@ static float dc;               /* running DC estimate */
 static float noise_ms;         /* running noise mean square (DC removed) */
 static float peak_ms;          /* loudest block mean square */
 static uint32_t cyc_ref, cyc_end, blk_end;
+static uint32_t dead_blocks;
 static mic_stats_t stats;
 
 /* ---- one 10 ms block, called from the DMA interrupt ---------------------- */
@@ -67,6 +80,15 @@ static void process_block(const int32_t *src) {
   float ms = e / BLOCK_SAMPLES;
   float mean = (float)sum / BLOCK_SAMPLES;
 
+  if (s == MIC_LISTEN) {
+    bool dead = (mean > DEAD_MEAN || mean < -DEAD_MEAN) &&
+                dead_blocks < DEAD_MAX_BLOCKS;
+    dead_blocks += dead ? 1u : 0u;
+    if (dead || power_pdm_on_ms() < MIC_SETTLE_MS) {
+      blk = 0; /* mic still settling: restart the warm-up */
+      return;
+    }
+  }
   if (s == MIC_LISTEN) {
     dc += (b <= SETTLE_BLOCKS) ? (mean - dc) : (mean - dc) / 16.0f;
     if (b < SETTLE_BLOCKS) {
@@ -146,6 +168,7 @@ bool mic_start(bool force) {
   force_capture = force;
   stats.forced = force;
   blk = 0;
+  dead_blocks = 0;
   dc = 0.0f;
   noise_ms = 0.0f;
   peak_ms = 0.0f;
