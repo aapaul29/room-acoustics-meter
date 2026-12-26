@@ -12,7 +12,6 @@ octave band. The result appears on a small LED matrix and over UART.
 
 ## Demo
 
-<!-- Paste the GitHub video URL on the next line (see "Adding the demo video" at the bottom). -->
 
 https://github.com/user-attachments/assets/0a407307-1e81-4e47-bd8f-5d3805612fda
 
@@ -189,12 +188,3 @@ After each measurement the board prints:
 This started as the mini project for an Embedded Systems course. The goal was an original
 application using peripherals and libraries that the labs did not cover (DFSDM + DMA, CMSIS-DSP),
 with cycle profiling and an energy estimate.
-
-## Adding the demo video
-
-GitHub only plays videos inline that are uploaded through its web editor:
-
-1. On github.com, open `README.md` and click the pencil (Edit).
-2. Drag `Video.mp4` into the editor and wait for the upload. GitHub inserts a
-   `https://github.com/user-attachments/assets/...` link (the limit is 10 MB on free accounts).
-3. Move that link onto the `VIDEO_URL_HERE` line, then delete this section and commit.
