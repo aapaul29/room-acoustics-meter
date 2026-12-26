@@ -99,8 +99,8 @@ Listening at 16 MHz and processing at 80 MHz cuts the modelled energy per measur
 ## Build and flash
 
 ```
-git clone --recurse-submodules https://github.com/aapaul29/-room-acoustics-meter.git
-cd -room-acoustics-meter/firmware
+git clone --recurse-submodules https://github.com/aapaul29/room-acoustics-meter.git
+cd room-acoustics-meter/firmware
 cmake --preset Release
 cmake --build --preset Release
 STM32_Programmer_CLI -c port=SWD mode=UR -w build/Release/RoomAcoustics.elf -v -rst
